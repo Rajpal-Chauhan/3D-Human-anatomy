@@ -106,11 +106,12 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
       modelRoot = gltf.scene;
       scene.add(modelRoot);
 
-      // The project is an internal-anatomy learning experience: hide skin and
-      // muscles initially so the organs are visible. Skeleton can be enabled later.
-      applyDefaultLayers();
-
+      // Start from a clean visible scene. The layer toggles below then hide
+      // only the selected body-system meshes/groups.
+      modelRoot.traverse((obj) => { obj.visible = true; });
       parts.clear();
+      originalMaterials.clear();
+      systemGroups.clear();
       systemGroupsForModel(modelRoot);
       modelRoot.traverse((obj) => {
         if (!obj.isMesh) return;
@@ -142,7 +143,13 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
         }
         part.meshes.push(obj);
       });
+
+      // Apply saved layer preferences only after each mesh has its system key.
       applyDefaultLayers();
+      let visibleMeshCount = 0;
+      modelRoot.traverse((obj) => {
+        if (obj.isMesh && obj.visible) visibleMeshCount += 1;
+      });
 
       const bounds = new THREE.Box3().setFromObject(modelRoot);
       const size = bounds.getSize(new THREE.Vector3());
@@ -156,7 +163,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
       controls.minDistance = maxDim * 0.2;
       controls.maxDistance = maxDim * 5;
       controls.update();
-      setStatus('Realistic anatomy model loaded. Select an organ or anatomical structure.');
+      setStatus(`Male anatomy model loaded · ${visibleMeshCount} visible model parts. Select a structure to explore it.`);
     } catch (error) {
       console.error('Could not load the anatomy model:', error);
       setStatus('The 3D model could not load. Check your internet connection and refresh.');
