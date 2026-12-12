@@ -106,9 +106,32 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
       modelRoot.traverse((obj) => {
         if (!obj.isMesh) return;
         obj.userData.originalMaterial = obj.material;
+        obj.userData.originalRaycast = obj.raycast;
         originalMaterials.set(obj.uuid, obj.material);
         obj.castShadow = true;
         obj.frustumCulled = true;
+
+        // Keep the male body's outer silhouette visible without hiding
+        // the skeleton, organs and vessels inside it.
+        let owner = obj;
+        while (owner && !ANATOMY_BY_KEY[owner.name]) owner = owner.parent;
+        const structure = owner ? ANATOMY_BY_KEY[owner.name] : null;
+        if (structure?.system === 'skin') {
+          const translucent = (source) => {
+            const material = source.clone();
+            material.transparent = true;
+            material.opacity = 0.16;
+            material.depthWrite = false;
+            material.side = THREE.DoubleSide;
+            return material;
+          };
+          obj.material = Array.isArray(obj.material)
+            ? obj.material.map(translucent)
+            : translucent(obj.material);
+          // Let clicks reach internal structures through the skin shell.
+          obj.raycast = () => {};
+          obj.renderOrder = 10;
+        }
       });
 
       const bounds = new THREE.Box3().setFromObject(modelRoot);
