@@ -68,7 +68,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
   let frameId;
   let disposed = false;
   let originalMaterials = new Map();
-  let layerVisibility = { skin: false, muscles: false, skeleton: false, joints: false, organs: true, vessels: true, nerves: false };
+  let layerVisibility = { skin: false, muscles: false, skeleton: true, joints: true, organs: true, vessels: true, nerves: true };
 
   function setStatus(message) { onStatus(message); }
   const layerPrefixes = ['skin', 'muscles', 'skeleton', 'organs', 'vessels', 'nerves'];
