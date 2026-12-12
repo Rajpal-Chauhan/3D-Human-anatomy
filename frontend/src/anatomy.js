@@ -76,14 +76,15 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
   function setLayerVisible(name, visible) {
     layerVisibility[name] = visible;
     if (!modelRoot) return;
-    modelRoot.traverse((obj) => {
-      if (!obj.isMesh) return;
-      const system = obj.userData.system;
-      const cleanName = String(obj.name || '').toLowerCase().replace(/[^a-z]/g, '');
-      if (system === name || cleanName === name || cleanName.startsWith(name)) obj.visible = visible;
-    });
-    const group = modelRoot.getObjectByName(name);
+    const group = systemGroups.get(name);
     if (group) group.visible = visible;
+    modelRoot.traverse((obj) => {
+      if (obj.isMesh && obj.userData.system === name) obj.visible = visible;
+    });
+    if (name === 'joints') {
+      const jointGroup = systemGroups.get('joints');
+      if (jointGroup) jointGroup.visible = visible;
+    }
   }
   function applyDefaultLayers() {
     for (const [name, visible] of Object.entries(layerVisibility)) setLayerVisible(name, visible);
@@ -129,7 +130,11 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
       modelRoot = gltf.scene;
       scene.add(modelRoot);
 
+      systemGroups.clear();
       modelRoot.traverse((obj) => {
+        if (obj.parent === modelRoot && ['skin', 'skeleton', 'muscles', 'organs', 'vessels', 'nerves'].includes(obj.name)) {
+          systemGroups.set(obj.name, obj);
+        }
         if (!obj.isMesh) return;
         let owner = obj;
         while (owner && !ANATOMY_BY_KEY[owner.name]) owner = owner.parent;
@@ -236,6 +241,15 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
     showInternalAnatomy() { applyDefaultLayers(); },
     clear() { restoreSelection(); },
     setLayerVisible,
+    selectStructure(key) {
+      const part = parts.get(key);
+      const mesh = part?.meshes.find((item) => item.visible);
+      if (!mesh) return false;
+      restoreSelection();
+      highlightMesh(mesh);
+      onSelect(key, makeInfo(key, ANATOMY_BY_KEY[key]));
+      return true;
+    },
     getLayers() { return { ...layerVisibility }; },
     attribution: ATTRIBUTION,
     dispose() {
@@ -247,6 +261,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
       renderer.dispose();
       if (modelRoot) scene.remove(modelRoot);
       parts.clear();
+      systemGroups.clear();
       originalMaterials.clear();
     }
   };
