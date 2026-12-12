@@ -183,6 +183,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
     const joints = new THREE.Group();
     joints.name = 'joints';
     root.add(joints);
+    systemGroups.set('joints', joints);
 
     root.traverse((obj) => {
       if (obj.parent === root && ['skin', 'skeleton', 'muscles', 'organs', 'vessels', 'nerves'].includes(obj.name)) {
@@ -257,9 +258,9 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
     controls.target.copy(center);
     camera.near = Math.max(0.001, maxDim / 1000);
     camera.far = maxDim * 30;
-    camera.position.set(center.x, center.y + size.y * 0.015, center.z + maxDim * 1.7);
+    camera.position.set(center.x, center.y + size.y * 0.015, center.z + maxDim * 1.35);
     camera.updateProjectionMatrix();
-    controls.minDistance = maxDim * 0.45;
+    controls.minDistance = maxDim * 0.35;
     controls.maxDistance = maxDim * 5;
     controls.update();
   }
