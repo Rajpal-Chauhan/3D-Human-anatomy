@@ -2,6 +2,11 @@ import './style.css';
 import { createAnatomyScene } from './anatomy.js';
 import { ANATOMY_STRUCTURES } from 'open-anatomy-3d';
 
+// Remove tracking query parameters so the public address stays clean.
+if (window.location.search) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+}
+
 const API_BASE = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:5000' : '')).replace(/\/$/, '');
 const $ = (id) => document.getElementById(id);
 let scene;
@@ -42,10 +47,8 @@ async function selectAnatomyStructure(id, info) {
 scene = createAnatomyScene(
   $('anatomy-view'),
   selectAnatomyStructure,
-  (message) => { $('model-status').textContent = message; },
-  'male'
+  (message) => { $('model-status').textContent = message; }
 );
-$('model-credit').textContent = scene.attribution;
 
 function setLayerButton(name, visible) {
   const button = document.querySelector(`[data-layer="${name}"]`);
@@ -70,16 +73,6 @@ function applyReferenceLayers() {
   }
 }
 $('show-all').addEventListener('click', applyReferenceLayers);
-
-$('male-model').addEventListener('click', () => setSex('male'));
-$('female-model').addEventListener('click', () => setSex('female'));
-function setSex(sex) {
-  scene.setSex(sex);
-  document.querySelectorAll('.sex-button').forEach((button) => {
-    button.classList.toggle('active', button.dataset.sex === sex);
-    button.setAttribute('aria-pressed', String(button.dataset.sex === sex));
-  });
-}
 
 $('zin').onclick = () => scene.zoomIn();
 $('zout').onclick = () => scene.zoomOut();
@@ -178,7 +171,7 @@ function renderStructureList() {
       button.append(dot, label);
       button.addEventListener('click', () => {
         const layer = item.system;
-        if (layer && !scene.getLayers()[layer]) {
+        if (layer && scene.getLayers && !scene.getLayers()[layer]) {
           scene.setLayerVisible(layer, true);
           setLayerButton(layer, true);
         }
