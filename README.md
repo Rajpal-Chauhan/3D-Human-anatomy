@@ -1,6 +1,6 @@
 # VR Human Anatomy Learning System
 
-An interactive, browser-based 3D anatomy learning prototype built with Vite, JavaScript, Three.js, Flask and SQLite.
+A browser-based, male-only 3D anatomy learning prototype built with Vite, JavaScript, Three.js, Flask and SQLite.
 
 ## Live application
 
@@ -12,8 +12,8 @@ Open the frontend link in a modern browser. The 3D anatomy model is downloaded a
 
 ## Features
 
-- Explore a full-body 3D anatomy reference model with translucent skin and color-coded internal systems.
-- Switch between male and female anatomy models.
+- Explore a full-body male 3D anatomy reference model.
+- Study the skeleton, joints, organs, vessels and nerves.
 - Rotate, zoom, pan and reset the 3D view.
 - Toggle skin, muscles, skeleton, joints, organs, vessels and nerves independently.
 - Search and select entries in the anatomy structure catalog.
@@ -26,7 +26,7 @@ Open the frontend link in a modern browser. The 3D anatomy model is downloaded a
 
 - **Frontend:** HTML, CSS, JavaScript, Vite
 - **3D rendering:** Three.js, GLTFLoader and OrbitControls
-- **Anatomy model package:** `open-anatomy-3d` (male and female reference models, structure catalog and anatomical layer groups)
+- **Anatomy model package:** `open-anatomy-3d` (male reference model, structure catalog and anatomical layer groups)
 - **Backend:** Python, Flask, Flask-CORS and Gunicorn
 - **Database:** SQLite
 - **Hosting:** Vercel (frontend) and Render (backend)
