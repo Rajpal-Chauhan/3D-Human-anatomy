@@ -68,7 +68,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
   let frameId;
   let disposed = false;
   let originalMaterials = new Map();
-  const layerVisibility = { skin: false, muscles: false, skeleton: true, joints: false, organs: true, vessels: true, nerves: true };
+  const layerVisibility = { skin: false, muscles: false, skeleton: true, joints: true, organs: true, vessels: true, nerves: true };
 
   function setStatus(message) { onStatus(message); }
   function belongsToLayer(objectName, layerName) {
