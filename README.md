@@ -12,10 +12,12 @@ Open the frontend link in a modern browser. The 3D anatomy model is downloaded a
 
 ## Features
 
-- Explore a realistic 3D human anatomy reference model.
-- Rotate, zoom and reset the 3D view.
-- Select visible anatomical structures to view learning information.
-- Toggle available anatomy layers, including organs, vessels, skin, muscles, skeleton and nerves.
+- Explore a full-body 3D anatomy reference model with translucent skin and color-coded internal systems.
+- Switch between male and female anatomy models.
+- Rotate, zoom, pan and reset the 3D view.
+- Toggle skin, muscles, skeleton, joints, organs, vessels and nerves independently.
+- Search and select entries in the anatomy structure catalog.
+- View structure names, system classifications and available learning descriptions.
 - Browse introductory body-system summaries.
 - Take a multiple-choice anatomy quiz with scores and explanations.
 - Flask REST API for anatomy records and quiz questions.
@@ -23,8 +25,8 @@ Open the frontend link in a modern browser. The 3D anatomy model is downloaded a
 ## Technology
 
 - **Frontend:** HTML, CSS, JavaScript, Vite
-- **3D rendering:** Three.js
-- **Anatomy model package:** `open-anatomy-3d`
+- **3D rendering:** Three.js, GLTFLoader and OrbitControls
+- **Anatomy model package:** `open-anatomy-3d` (male and female reference models, structure catalog and anatomical layer groups)
 - **Backend:** Python, Flask, Flask-CORS and Gunicorn
 - **Database:** SQLite
 - **Hosting:** Vercel (frontend) and Render (backend)
@@ -91,8 +93,10 @@ The frontend is deployed from the `frontend` Vite app to Vercel. Its `VITE_API_U
 
 The Flask backend is deployed on Render from the `backend` directory. The repository also includes a `render.yaml` Blueprint configuration for reference.
 
-## Important limitations
+## Model behavior and important limitations
 
+- The initial view displays translucent skin, skeleton, joints, organs, vessels and nerves. The muscles layer starts hidden but can be enabled.
+- The body models and structure catalog come from `open-anatomy-3d`; the anatomy catalog provides selectable labels and system categories. Detailed educational descriptions are currently provided for selected major organs, while other structures use broader system-level descriptions.
 - This is currently a browser-based interactive 3D application; it is **not yet a headset-based immersive VR/WebXR experience**.
 - The anatomy model is fetched at runtime from the `open-anatomy-3d` package distribution on jsDelivr. An internet connection is required for the model to load.
 - The backend creates and seeds an SQLite database at startup. Render's default filesystem for a free web service is not intended as durable storage; do not rely on it for persistent user data.
