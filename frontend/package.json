@@ -1,0 +1,18 @@
+{
+  "name": "vr-human-anatomy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "open-anatomy-3d": "^0.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
+}
