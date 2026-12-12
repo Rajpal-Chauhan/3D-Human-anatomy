@@ -1,27 +1,58 @@
 # VR Human Anatomy Learning System
 
-A browser-based 3D anatomy learning prototype built with Vite, JavaScript, Three.js, Flask and SQLite.
+An interactive, browser-based 3D anatomy learning prototype built with Vite, JavaScript, Three.js, Flask and SQLite.
+
+## Live application
+
+- **Frontend:** https://vr-human-anatomy.vercel.app
+- **Backend API:** https://vr-human-anatomy-api.onrender.com
+- **API health endpoint:** https://vr-human-anatomy-api.onrender.com/api/health
+
+Open the frontend link in a modern browser. The 3D anatomy model is downloaded at runtime, so the browser needs an internet connection.
 
 ## Features
-- Interactive 3D anatomical model with orbit/rotation and zoom controls
-- Reset view and automatic rotation controls
-- Clickable named model structures with an anatomy information panel
-- Body-systems overview page
-- Short anatomy knowledge quiz with score and feedback
-- Flask REST API for anatomy records and quiz questions
-- SQLite database created and seeded automatically when the backend starts
+
+- Explore a realistic 3D human anatomy reference model.
+- Rotate, zoom and reset the 3D view.
+- Select visible anatomical structures to view learning information.
+- Toggle available anatomy layers, including organs, vessels, skin, muscles, skeleton and nerves.
+- Browse introductory body-system summaries.
+- Take a multiple-choice anatomy quiz with scores and explanations.
+- Flask REST API for anatomy records and quiz questions.
 
 ## Technology
-- Frontend: HTML, CSS, JavaScript, Vite
-- 3D rendering: Three.js
-- Anatomy model package: `open-anatomy-3d`
-- Backend: Python Flask and Flask-CORS
-- Database: SQLite
 
-## Run on macOS
+- **Frontend:** HTML, CSS, JavaScript, Vite
+- **3D rendering:** Three.js
+- **Anatomy model package:** `open-anatomy-3d`
+- **Backend:** Python, Flask, Flask-CORS and Gunicorn
+- **Database:** SQLite
+- **Hosting:** Vercel (frontend) and Render (backend)
+
+## Project structure
+
+```
+.
+├── backend/
+│   ├── app.py
+│   ├── requirements.txt
+│   └── Procfile
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   └── src/
+│       ├── anatomy.js
+│       ├── main.js
+│       └── style.css
+└── render.yaml
+```
+
+## Run locally on macOS
 
 ### 1. Start the backend
-Open Terminal in this project folder:
+
+Open Terminal in the project folder:
 
 ```bash
 cd backend
@@ -31,9 +62,10 @@ pip install -r requirements.txt
 python app.py
 ```
 
-The API runs at `http://127.0.0.1:5000`. The database file `backend/anatomy.db` is created automatically on first start.
+The API runs at `http://127.0.0.1:5000`.
 
 ### 2. Start the frontend
+
 Open a second Terminal window in the project folder:
 
 ```bash
@@ -42,18 +74,37 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually `http://localhost:5173`.
+Open the local Vite URL printed in the terminal, usually `http://localhost:5173`.
+
+For local development, the frontend defaults to `http://127.0.0.1:5000`. For a hosted frontend, Vercel uses the `VITE_API_URL` environment variable to connect to the Render API.
 
 ## API endpoints
-- `GET /api/health` — backend health check
+
+- `GET /api/health` — backend health information
 - `GET /api/organs` — list anatomy records
-- `GET /api/organs/<organ_id>` — one anatomy record
+- `GET /api/organs/<organ_id>` — get one anatomy record
 - `GET /api/quiz` — quiz questions
 
-## 3D model and internet requirement
-The model is loaded by the browser through the `open-anatomy-3d` package and its model URL hosted via jsDelivr. Internet access is required when the model is fetched. The model is not stored as a separate GLB file in this ZIP. If the model does not appear, check the browser console and internet connection.
+## Deployment configuration
 
-The model source is Open Anatomy 3D by MervinR07. The package code is MIT-licensed; the 3D models are stated by the project to be CC BY 4.0 and require attribution. Keep the model credit visible and verify the current attribution terms before redistribution or academic submission: https://github.com/MervinR07/open-anatomy-3d
+The frontend is deployed from the `frontend` Vite app to Vercel. Its `VITE_API_URL` environment variable points to the Render backend.
 
-## Project scope and limitations
-This is currently a desktop/browser-based interactive 3D prototype. It is not yet a fully immersive headset VR application. WebXR headset support, controller interaction, expanded anatomy records, instructor-reviewed descriptions and formal learner evaluation are future work. The application is an educational visualisation aid, not a diagnostic or clinical tool.
+The Flask backend is deployed on Render from the `backend` directory. The repository also includes a `render.yaml` Blueprint configuration for reference.
+
+## Important limitations
+
+- This is currently a browser-based interactive 3D application; it is **not yet a headset-based immersive VR/WebXR experience**.
+- The anatomy model is fetched at runtime from the `open-anatomy-3d` package distribution on jsDelivr. An internet connection is required for the model to load.
+- The backend creates and seeds an SQLite database at startup. Render's default filesystem for a free web service is not intended as durable storage; do not rely on it for persistent user data.
+- A free Render service can spin down while idle, so the first backend request after inactivity may take longer.
+- The application is an educational visualisation aid, not a diagnostic or clinical tool.
+
+## 3D model attribution
+
+The anatomy model is loaded from the `open-anatomy-3d` package by MervinR07. The project's documentation states that its anatomy assets are licensed under CC BY 4.0 and that attribution is required. The application displays the model credit in the interface.
+
+Source and license information: https://github.com/MervinR07/open-anatomy-3d
+
+## License
+
+No separate license for this project has been added yet. Third-party model and package assets retain their own licenses and attribution requirements.
