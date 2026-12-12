@@ -17,7 +17,7 @@ let answered = false;
 
 const layerNames = ['skin', 'muscles', 'skeleton', 'joints', 'organs', 'vessels', 'nerves'];
 const defaultLayers = {
-  skin: false, muscles: false, skeleton: true, joints: true,
+  skin: true, muscles: false, skeleton: true, joints: true,
   organs: true, vessels: true, nerves: true
 };
 const apiOrganIds = { lung_l: 'leftLung', lung_r: 'rightLung' };
