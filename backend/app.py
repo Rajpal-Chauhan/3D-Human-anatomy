@@ -62,6 +62,8 @@ def quiz():
         rows=con.execute('SELECT question,options,answer_index,explanation FROM quiz_questions ORDER BY id').fetchall()
     return jsonify({'questions':[{'question':r['question'],'options':json.loads(r['options']),'answer':r['answer_index'],'explanation':r['explanation']} for r in rows]})
 
-if __name__=='__main__':
-    init_db()
-    app.run(host='127.0.0.1',port=5000,debug=True)
+init_db()
+
+if __name__ == '__main__':
+    import os
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
