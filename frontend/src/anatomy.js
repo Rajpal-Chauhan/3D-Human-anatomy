@@ -69,7 +69,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
   let disposed = false;
   let originalMaterials = new Map();
   let parts = new Map();
-  const layerVisibility = { skin: false, muscles: false, skeleton: true, joints: true, organs: true, vessels: true, nerves: true };
+  const layerVisibility = { skin: true, muscles: false, skeleton: true, joints: true, organs: true, vessels: true, nerves: true };
 
   function setStatus(message) { onStatus(message); }
   const systemGroupsForModel = (root) => {
@@ -123,6 +123,17 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
         originalMaterials.set(obj.uuid, obj.material);
         obj.castShadow = true;
         obj.frustumCulled = true;
+        if (obj.userData.system === 'skin') {
+          const translucent = (source) => {
+            const material = source.clone();
+            material.transparent = true;
+            material.opacity = 0.2;
+            material.depthWrite = false;
+            material.side = THREE.DoubleSide;
+            return material;
+          };
+          obj.material = Array.isArray(obj.material) ? obj.material.map(translucent) : translucent(obj.material);
+        }
         const key = obj.userData.anatomyKey;
         let part = parts.get(key);
         if (!part) {
@@ -150,12 +161,6 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
       console.error('Could not load the anatomy model:', error);
       setStatus('The 3D model could not load. Check your internet connection and refresh.');
     }
-  }
-
-  function restoreSelection() {
-    if (!selectedMesh) return;
-    selectedMesh.material = originalMaterials.get(selectedMesh.uuid) || selectedMesh.userData.originalMaterial;
-    selectedMesh = null;
   }
 
   function restoreSelection() {
