@@ -236,6 +236,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
     showInternalAnatomy() { applyDefaultLayers(); },
     clear() { restoreSelection(); },
     setLayerVisible,
+    getLayers() { return { ...layerVisibility }; },
     attribution: ATTRIBUTION,
     dispose() {
       disposed = true;
