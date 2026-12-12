@@ -1,6 +1,6 @@
 import './style.css';
 import { createAnatomyScene } from './anatomy.js';
-import { ANATOMY_STRUCTURES } from 'open-anatomy-3d';
+import { structuresFor } from 'open-anatomy-3d';
 
 // Remove tracking query parameters so the public address stays clean.
 if (window.location.search) {
@@ -96,7 +96,7 @@ $('clear').onclick = () => {
 
 const structureList = $('structure-list');
 const search = $('structure-search');
-const structures = [...ANATOMY_STRUCTURES].sort((a, b) =>
+const structures = [...structuresFor('male')].sort((a, b) =>
   (a.category || a.system || '').localeCompare(b.category || b.system || '') ||
   (a.label || a.key).localeCompare(b.label || b.key)
 );
