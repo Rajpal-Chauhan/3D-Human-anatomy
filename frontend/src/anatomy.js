@@ -37,8 +37,8 @@ function makeInfo(key, structure) {
 
 export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x171719);
-  const camera = new THREE.PerspectiveCamera(32, container.clientWidth / container.clientHeight, 0.01, 100);
+  scene.background = new THREE.Color(0x111d2d);
+  const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.01, 100);
   camera.position.set(0, 0.9, 3.8);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
@@ -47,16 +47,13 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.replaceChildren(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a58f, 1.35));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
-  keyLight.position.set(2, 4, 3);
+  scene.add(new THREE.HemisphereLight(0xd7eaff, 0x26334b, 2.0));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+  keyLight.position.set(3, 5, 4);
   scene.add(keyLight);
-  const fillLight = new THREE.DirectionalLight(0xffffff, 0.7);
-  fillLight.position.set(-3, 2, -2);
+  const fillLight = new THREE.DirectionalLight(0x72c9d0, 1.0);
+  fillLight.position.set(-4, 1, -3);
   scene.add(fillLight);
-  const backLight = new THREE.DirectionalLight(0xffffff, 0.45);
-  backLight.position.set(0, 1, -4);
-  scene.add(backLight);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -71,226 +68,112 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
   let frameId;
   let disposed = false;
   let originalMaterials = new Map();
-  let systemGroups = new Map();
-  let parts = new Map();
-  let ownedMaterials = [];
-  let jointGeometry = null;
-  let selectedPart = null;
-  let currentSex = 'male';
-  let loadVersion = 0;
   let layerVisibility = { skin: true, muscles: false, skeleton: true, joints: true, organs: true, vessels: true, nerves: true };
+  let parts = new Map();
 
   function setStatus(message) { onStatus(message); }
-
-  const SYSTEM_MATERIAL = {
-    joints: { color: '#ff9a3c', opacity: 0, roughness: 0.4 },
-    skeleton: { color: '#efe6d2', opacity: 0.55, roughness: 0.7 },
-    muscles: { color: '#b5463d', opacity: 0.85, roughness: 0.6 },
-    organs: { color: '#c96f5d', opacity: 1, roughness: 0.45 },
-    vessels: { color: '#c0392b', opacity: 1, roughness: 0.35 },
-    nerves: { color: '#f2c14e', opacity: 1, roughness: 0.5 }
-  };
-  const PICK_PRIORITY = { joints: 4, organs: 3, muscles: 2, vessels: 1, nerves: 1, skeleton: 0, skin: -1 };
-  const noRaycast = () => {};
-
-  function makeSkinMaterial() {
-    return new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.FrontSide,
-      uniforms: {
-        uColor: { value: new THREE.Color('#e9b596') },
-        uRim: { value: new THREE.Color('#d98c6a') }
-      },
-      vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vView;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vView = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uColor;
-        uniform vec3 uRim;
-        varying vec3 vNormal;
-        varying vec3 vView;
-        void main() {
-          float f = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
-          float rim = pow(f, 2.2);
-          vec3 col = mix(uColor, uRim, rim);
-          float light = 0.75 + 0.25 * max(dot(normalize(vNormal), normalize(vec3(0.3, 0.6, 0.8))), 0.0);
-          gl_FragColor = vec4(col * light, 0.07 + 0.5 * rim);
-        }
-      `
-    });
-  }
-
   function setLayerVisible(name, visible) {
     layerVisibility[name] = visible;
-    const group = systemGroups.get(name);
-    if (group) group.visible = visible;
-  }
-
-  function restoreSelection() {
-    if (!selectedPart) return;
-    selectedPart.materials.forEach((material) => {
-      const base = SYSTEM_MATERIAL[selectedPart.system] || SYSTEM_MATERIAL.organs;
-      material.emissive.set(0x000000);
-      material.emissiveIntensity = 0;
-      material.opacity = selectedPart.system === 'joints' ? 0 : base.opacity;
-      material.transparent = material.opacity < 1;
-      material.depthWrite = material.opacity >= 1 && selectedPart.system !== 'joints';
-      material.needsUpdate = true;
-    });
-    selectedPart = null;
-  }
-
-  function clearModel() {
     if (!modelRoot) return;
-    scene.remove(modelRoot);
-    ownedMaterials.forEach((material) => material.dispose());
-    ownedMaterials = [];
-    jointGeometry?.dispose();
-    jointGeometry = null;
-    systemGroups.clear();
-    parts.clear();
-    originalMaterials.clear();
-    selectedPart = null;
-    modelRoot = null;
-  }
-
-  function createStructureMaterial(structure) {
-    const config = SYSTEM_MATERIAL[structure.system] || SYSTEM_MATERIAL.organs;
-    const material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(structure.color || config.color),
-      roughness: config.roughness,
-      metalness: 0,
-      transparent: config.opacity < 1,
-      opacity: config.opacity,
-      depthWrite: config.opacity >= 1
+    modelRoot.traverse((obj) => {
+      if (obj.isMesh && obj.userData.system === name) obj.visible = visible;
     });
-    ownedMaterials.push(material);
-    return material;
+  }
+  function applyDefaultLayers() {
+    for (const name of Object.keys(layerVisibility)) setLayerVisible(name, layerVisibility[name]);
   }
 
-  function buildModel(gltf) {
-    // Keep the original GLB materials. These have already been validated by
-    // the earlier working viewer, so only alter the outer skin transparency.
-    const root = gltf.scene;
-    const joints = new THREE.Group();
-    joints.name = 'joints';
-    root.add(joints);
-    systemGroups.set('joints', joints);
-
-    root.traverse((obj) => {
-      if (obj.parent === root && ['skin', 'skeleton', 'muscles', 'organs', 'vessels', 'nerves'].includes(obj.name)) {
-        systemGroups.set(obj.name, obj);
-      }
-      if (!obj.isMesh) return;
-
-      let owner = obj;
-      while (owner && !ANATOMY_BY_KEY[owner.name]) owner = owner.parent;
-      if (!owner) return;
-
-      const info = ANATOMY_BY_KEY[owner.name];
-      obj.userData.anatomyKey = info.key;
-      obj.userData.system = info.system;
-      obj.userData.originalRaycast = obj.raycast;
-      obj.castShadow = true;
-      obj.frustumCulled = true;
-
-      // A translucent skin layer shows the actual organs and bones beneath it.
-      if (info.system === 'skin') {
-        const soften = (source) => {
-          const material = source.clone();
-          material.transparent = true;
-          material.opacity = 0.16;
-          material.depthWrite = false;
-          material.side = THREE.DoubleSide;
-          ownedMaterials.push(material);
-          return material;
-        };
-        obj.material = Array.isArray(obj.material) ? obj.material.map(soften) : soften(obj.material);
-        obj.raycast = noRaycast;
-        obj.renderOrder = 10;
-      } else {
-        originalMaterials.set(obj.uuid, obj.material);
-        let part = parts.get(info.key);
-        if (!part) {
-          part = { key: info.key, system: info.system, meshes: [] };
-          parts.set(info.key, part);
-        }
-        part.meshes.push(obj);
-      }
-    });
-
-    // Add the clickable joint hotspots used by the reference viewer.
-    jointGeometry = new THREE.SphereGeometry(0.038, 24, 16);
-    for (const structure of ANATOMY_STRUCTURES) {
-      if (structure.system !== 'joints') continue;
-      const anchor = structure.anchor;
-      if (!anchor) continue;
-      const material = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(structure.color || '#ff9a3c'),
-        transparent: true,
-        opacity: 0,
-        depthWrite: false
-      });
-      ownedMaterials.push(material);
-      const mesh = new THREE.Mesh(jointGeometry, material);
-      mesh.position.set(anchor[0], anchor[1], anchor[2]);
-      mesh.userData.anatomyKey = structure.key;
-      mesh.userData.system = 'joints';
-      joints.add(mesh);
-      let part = parts.get(structure.key);
-      if (!part) {
-        part = { key: structure.key, system: 'joints', meshes: [] };
-        parts.set(structure.key, part);
-      }
-      part.meshes.push(mesh);
-      originalMaterials.set(mesh.uuid, material);
-    }
-
-    modelRoot = root;
-    for (const name of ['skin', 'skeleton', 'muscles', 'organs', 'vessels', 'nerves', 'joints']) {
-      const group = systemGroups.get(name);
-      if (group) group.visible = layerVisibility[name];
-    }
-
-    // Fit the complete body to the viewer, not just its internal organs.
-    root.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(root);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z);
-    controls.target.copy(center);
-    camera.near = Math.max(0.001, maxDim / 1000);
-    camera.far = maxDim * 30;
-    camera.position.set(center.x, center.y + size.y * 0.015, center.z + maxDim * 1.55);
-    camera.updateProjectionMatrix();
-    controls.minDistance = maxDim * 0.25;
-    controls.maxDistance = maxDim * 5;
-    controls.update();
-  }
-
-  async function loadRealModel(sex = currentSex) {
-    const version = ++loadVersion;
-    currentSex = sex;
-    setStatus(`Loading ${sex} 3D anatomy model…`);
+  async function loadRealModel() {
+    setStatus('Loading realistic 3D anatomy model…');
     try {
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const gltf = await loader.loadAsync(modelUrl(sex));
-      if (disposed || version !== loadVersion) return;
-      clearModel();
-      buildModel(gltf);
-      setStatus(`${sex === 'female' ? 'Female' : 'Male'} anatomy model loaded. Select any structure to explore it.`);
+      const gltf = await loader.loadAsync(modelUrl('male'));
+      if (disposed) return;
+      modelRoot = gltf.scene;
+      scene.add(modelRoot);
+
+      // The project is an internal-anatomy learning experience: hide skin and
+      // muscles initially so the organs are visible. Skeleton can be enabled later.
+      applyDefaultLayers();
+
+      modelRoot.traverse((obj) => {
+        if (!obj.isMesh) return;
+        let owner = obj;
+        while (owner && !ANATOMY_BY_KEY[owner.name]) owner = owner.parent;
+        const structure = owner ? ANATOMY_BY_KEY[owner.name] : null;
+        obj.userData.anatomyKey = structure?.key || obj.name;
+        obj.userData.system = structure?.system || 'organs';
+        obj.userData.originalMaterial = obj.material;
+        originalMaterials.set(obj.uuid, obj.material);
+        obj.castShadow = true;
+        obj.frustumCulled = true;
+        if (obj.userData.system === 'skin') {
+          const soften = (source) => {
+            const material = source.clone();
+            material.transparent = true;
+            material.opacity = 0.18;
+            material.depthWrite = false;
+            material.side = THREE.DoubleSide;
+            return material;
+          };
+          obj.material = Array.isArray(obj.material) ? obj.material.map(soften) : soften(obj.material);
+          obj.raycast = () => {};
+        }
+        let part = parts.get(obj.userData.anatomyKey);
+        if (!part) {
+          part = { key: obj.userData.anatomyKey, system: obj.userData.system, meshes: [] };
+          parts.set(obj.userData.anatomyKey, part);
+        }
+        part.meshes.push(obj);
+      });
+
+      const bounds = new THREE.Box3().setFromObject(modelRoot);
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      controls.target.copy(center);
+      camera.near = Math.max(0.001, maxDim / 1000);
+      camera.far = maxDim * 30;
+      camera.position.set(center.x, center.y + size.y * 0.025, center.z + maxDim * 1.55);
+      camera.updateProjectionMatrix();
+      controls.minDistance = maxDim * 0.2;
+      controls.maxDistance = maxDim * 5;
+      controls.update();
+      setStatus('Realistic anatomy model loaded. Select an organ or anatomical structure.');
     } catch (error) {
       console.error('Could not load the anatomy model:', error);
       setStatus('The 3D model could not load. Check your internet connection and refresh.');
     }
+  }
+
+  function restoreSelection() {
+    if (!selectedMesh) return;
+    const original = originalMaterials.get(selectedMesh.uuid) || selectedMesh.userData.originalMaterial;
+    selectedMesh.material = original;
+    selectedMesh = null;
+  }
+
+  function selectStructure(key) {
+    if (!modelRoot) return false;
+    const part = parts.get(key);
+    if (!part) return false;
+    const mesh = part.meshes.find((item) => item.visible);
+    if (!mesh) return false;
+    restoreSelection();
+    selectedMesh = mesh;
+    const original = originalMaterials.get(mesh.uuid) || mesh.material;
+    const highlightOne = (material) => {
+      const highlight = material.clone();
+      if (highlight.emissive) {
+        highlight.emissive.set(0x28c9b7);
+        highlight.emissiveIntensity = 0.45;
+      }
+      return highlight;
+    };
+    mesh.material = Array.isArray(original) ? original.map(highlightOne) : highlightOne(original);
+    const structure = ANATOMY_BY_KEY[key];
+    onSelect(key, makeInfo(key, structure));
+    return true;
   }
 
   function handleClick(event) {
@@ -300,33 +183,20 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
     raycaster.setFromCamera(pointer, camera);
     if (!modelRoot) return;
     const meshes = [];
-    modelRoot.traverse((obj) => {
-      if (!obj.isMesh || !obj.userData.anatomyKey) return;
-      let parent = obj;
-      let visible = true;
-      while (parent) { if (!parent.visible) visible = false; parent = parent.parent; }
-      if (visible) meshes.push(obj);
-    });
-    const hits = raycaster.intersectObjects(meshes, false);
-    let hit = null;
-    for (const candidate of hits) {
-      const system = candidate.object.userData.system;
-      if (!system || system === 'skin') continue;
-      if (!hit || ((PICK_PRIORITY[system] ?? 0) > (PICK_PRIORITY[hit.object.userData.system] ?? 0) && (system === 'organs' || system === 'joints'))) hit = candidate;
-    }
+    modelRoot.traverse((obj) => { if (obj.isMesh && obj.visible) meshes.push(obj); });
+    const hit = raycaster.intersectObjects(meshes, false)[0];
     if (!hit) return;
-    const key = hit.object.userData.anatomyKey;
-    const structure = ANATOMY_BY_KEY[key];
-    const part = parts.get(key);
-    if (!part || !structure) return;
     restoreSelection();
-    selectedPart = part;
-    part.materials.forEach((material) => {
-      material.emissive.set(0x2b8fff);
-      material.emissiveIntensity = 0.55;
-      if (part.system === 'joints') { material.opacity = 0.65; material.transparent = true; }
-      material.needsUpdate = true;
-    });
+    selectedMesh = hit.object;
+    const base = originalMaterials.get(selectedMesh.uuid) || selectedMesh.material;
+    const highlight = base.clone();
+    if (highlight.emissive) {
+      highlight.emissive = new THREE.Color(0x28c9b7);
+      highlight.emissiveIntensity = 0.45;
+    }
+    selectedMesh.material = highlight;
+    const key = selectedMesh.userData.anatomyKey || selectedMesh.name;
+    const structure = ANATOMY_BY_KEY[key];
     onSelect(key, makeInfo(key, structure));
   }
 
@@ -358,36 +228,17 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
         const maxDim = Math.max(size.x, size.y, size.z);
-        camera.position.set(center.x, center.y + size.y * 0.015, center.z + maxDim * 1.7);
+        camera.position.set(center.x, center.y + size.y * 0.025, center.z + maxDim * 1.55);
         controls.target.copy(center);
         controls.update();
       }
       restoreSelection();
     },
     toggleRotate() { controls.autoRotate = !controls.autoRotate; return controls.autoRotate; },
+    showInternalAnatomy() { applyDefaultLayers(); },
     clear() { restoreSelection(); },
     setLayerVisible,
-    selectStructure(key) {
-      const structure = ANATOMY_BY_KEY[key];
-      const part = parts.get(key);
-      if (!structure || !part) return false;
-      restoreSelection();
-      selectedPart = part;
-      part.materials.forEach((material) => {
-        material.emissive.set(0x2b8fff);
-        material.emissiveIntensity = 0.55;
-        if (part.system === 'joints') {
-          material.opacity = 0.65;
-          material.transparent = true;
-          material.depthWrite = false;
-        }
-        material.needsUpdate = true;
-      });
-      onSelect(key, makeInfo(key, structure));
-      return true;
-    },
-    setSex(sex) { if (sex !== currentSex) loadRealModel(sex); },
-    getSex() { return currentSex; },
+    selectStructure,
     getLayers() { return { ...layerVisibility }; },
     attribution: ATTRIBUTION,
     dispose() {
@@ -397,7 +248,7 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
       renderer.domElement.removeEventListener('click', handleClick);
       controls.dispose();
       renderer.dispose();
-      clearModel();
+      if (modelRoot) scene.remove(modelRoot);
     }
   };
 }
