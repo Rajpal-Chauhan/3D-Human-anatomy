@@ -356,6 +356,25 @@ export function createAnatomyScene(container, onSelect, onStatus = () => {}) {
     toggleRotate() { controls.autoRotate = !controls.autoRotate; return controls.autoRotate; },
     clear() { restoreSelection(); },
     setLayerVisible,
+    selectStructure(key) {
+      const structure = ANATOMY_BY_KEY[key];
+      const part = parts.get(key);
+      if (!structure || !part) return false;
+      restoreSelection();
+      selectedPart = part;
+      part.materials.forEach((material) => {
+        material.emissive.set(0x2b8fff);
+        material.emissiveIntensity = 0.55;
+        if (part.system === 'joints') {
+          material.opacity = 0.65;
+          material.transparent = true;
+          material.depthWrite = false;
+        }
+        material.needsUpdate = true;
+      });
+      onSelect(key, makeInfo(key, structure));
+      return true;
+    },
     setSex(sex) { if (sex !== currentSex) loadRealModel(sex); },
     getSex() { return currentSex; },
     getLayers() { return { ...layerVisibility }; },
